@@ -1,1 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Square Dodge</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      color: white;
+      font-family: Arial;
+      text-align: center;
+    }
+    canvas {
+      background: #000;
+      display: block;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
 
+<h2>Square Dodge</h2>
+<p>Dodge the red blocks!</p>
+<canvas id="game" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = { x: 180, y: 540, size: 30, speed: 5 };
+let enemies = [];
+let score = 0;
+let gameOver = false;
+
+// Load high score
+let highScore = localStorage.getItem("highScore") || 0;
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") player.x -= player.speed;
+  if (e.key === "ArrowRight") player.x += player.speed;
+});
+
+canvas.addEventListener("touchstart", e => {
+  const touchX = e.touches[0].clientX;
+  if (touchX < window.innerWidth / 2) player.x -= 40;
+  else player.x += 40;
+});
+
+function spawnEnemy() {
+  enemies.push({
+    x: Math.random() * 370,
+    y: -30,
+    size: 30,
+    speed: 3 + Math.random() * 2
+  });
+}
+
+function update() {
+  if (gameOver) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Player
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Enemies
+  ctx.fillStyle = "red";
+  enemies.forEach(e => {
+    e.y += e.speed;
+    ctx.fillRect(e.x, e.y, e.size, e.size);
+
+    if (
+      e.x < player.x + player.size &&
+      e.x + e.size > player.x &&
+      e.y < player.y + player.size &&
+      e.y + e.size > player.y
+    ) {
+      gameOver = true;
+
+      // Save high score
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScore", highScore);
+      }
+    }
+  });
+
+  enemies = enemies.filter(e => e.y < 600);
+
+  // Score
+  score++;
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+  ctx.fillText("High Score: " + highScore, 10, 40);
+
+  if (gameOver) {
+    ctx.font = "22px Arial";
+    ctx.fillText("GAME OVER", 120, 300);
+    ctx.font = "16px Arial";
+    ctx.fillText("Tap or Refresh to Retry", 110, 330);
+  }
+
+  requestAnimationFrame(update);
+}
+
+// Restart on tap
+canvas.addEventListener("click", () => {
+  if (gameOver) location.reload();
+});
+
+setInterval(spawnEnemy, 1000);
+update();
+</script>
+
+</body>
+</html>
